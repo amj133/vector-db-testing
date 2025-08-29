@@ -24,19 +24,23 @@ def setup_vectordb():
         print(f"Please create a '{documents_dir}' directory and add your text files there.")
         return None
     
-    # Check if directory has any .txt files
-    txt_files = [f for f in os.listdir(documents_dir) if f.endswith('.txt')]
-    if not txt_files:
-        print(f"❌ Error: No .txt files found in '{documents_dir}' directory!")
-        print(f"Please add some .txt files to the '{documents_dir}' directory.")
+    # Check if directory has any .txt or .md files
+    text_files = [f for f in os.listdir(documents_dir) if f.endswith(('.txt', '.md'))]
+    if not text_files:
+        print(f"❌ Error: No .txt or .md files found in '{documents_dir}' directory!")
+        print(f"Please add some .txt or .md files to the '{documents_dir}' directory.")
         return None
     
     print(f"\033[36mLoading documents from '{documents_dir}' directory...\033[0m")  # Blue-grey
-    print(f"\033[36mFound {len(txt_files)} text files: {', '.join(txt_files)}\033[0m")  # Blue-grey
+    print(f"\033[36mFound {len(text_files)} files: {', '.join(text_files)}\033[0m")  # Blue-grey
     
-    # Load all .txt files from the documents directory
-    loader = DirectoryLoader(documents_dir, glob="*.txt", loader_cls=TextLoader)
-    data = loader.load()
+    # Load all .txt and .md files from the documents directory
+    txt_loader = DirectoryLoader(documents_dir, glob="*.txt", loader_cls=TextLoader)
+    md_loader = DirectoryLoader(documents_dir, glob="*.md", loader_cls=TextLoader)
+    
+    txt_data = txt_loader.load()
+    md_data = md_loader.load()
+    data = txt_data + md_data
     
     print(f"\033[36mLoaded {len(data)} documents\033[0m")  # Blue-grey
     
@@ -56,10 +60,10 @@ def setup_vectordb():
     )
 
     chunks = text_splitter.split_documents(data)
-    print(f"Documents split into {len(chunks)} chunks")
+    print(f"\033[36mDocuments split into {len(chunks)} chunks\033[0m")
 
     # embed documents - REPLACED WATSONX WITH HUGGINGFACE
-    print("Creating embeddings... (this may take a moment)")
+    print("\033[36mCreating embeddings... (this may take a moment)\033[0m")
     embedding = HuggingFaceEmbeddings(
         model_name="sentence-transformers/all-MiniLM-L6-v2"
     )
@@ -70,7 +74,7 @@ def setup_vectordb():
     # UPDATED TO USE NEW EMBEDDING VARIABLE
     vectordb = Chroma.from_documents(chunks, embedding, ids=ids)
     
-    print("Vector database created successfully!\n")
+    print("\033[36mVector database created successfully!\n\033[0m")
     return vectordb
 
 def search_policies(vectordb, question, k=3):
